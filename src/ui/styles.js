@@ -427,40 +427,57 @@ a.aha-btn{text-decoration:none}
 .aha-itemNoticeText{flex:1;min-width:0;overflow-wrap:anywhere}
 
 /* ── the board ─────────────────────────────────────────────────────────── */
-.aha-board{--desk:#ecebe4;--ink:#23262f;--ink-soft:#4a4f5c;--head:#1f4fb8;--marker:rgba(255,214,79,.62);--accent:#d64545;--accent2:#2f9e6e;--paper:#fdfcf8;--grid:rgba(40,50,80,.05);--note:#fff7da;--note-line:#e9c45a;--pencil:#c98a2c;
-  position:relative;flex:1 1 auto;min-height:0;container-type:inline-size;container-name:board;background:var(--paper);background-image:radial-gradient(var(--grid) 1px,transparent 1.2px);background-size:22px 22px;color:var(--ink);font-family:${BOARD_FONT};overflow:hidden}
+.aha-board{--board-scale:1.16;--desk:#ecebe4;--ink:#23262f;--ink-soft:#4a4f5c;--head:#1f4fb8;--marker:rgba(255,214,79,.62);--accent:#d64545;--accent2:#2f9e6e;--paper:#fdfcf8;--grid:rgba(40,50,80,.05);--note:#fff7da;--note-line:#e9c45a;--pencil:#c98a2c;
+  position:relative;flex:1 1 auto;min-height:0;container-type:inline-size;container-name:board;background:var(--paper);background-image:radial-gradient(var(--grid) 1px,transparent 1.2px),radial-gradient(circle at 30% 20%,color-mix(in srgb,var(--ink) 2.5%,transparent),transparent 60%);background-size:22px 22px,100% 100%;color:var(--ink);font-family:${BOARD_FONT};overflow:hidden}
 .aha-board[data-font=standard]{font-family:inherit}
-.aha-board[data-theme=dark]{--desk:#141a17;--ink:#ecebe4;--ink-soft:#c9c8bf;--head:#9cc2ff;--marker:rgba(214,178,58,.45);--accent:#ff8a80;--accent2:#7fd6a8;--paper:#1d2622;--grid:rgba(255,255,255,.05);--note:#2a3530;--note-line:#8f7a2f;--pencil:#e7c27a}
+.aha-board[data-theme=dark]{--desk:#101512;--ink:#eef0e9;--ink-soft:#c9c8bf;--head:#a9ccff;--marker:rgba(214,178,58,.45);--accent:#ff9086;--accent2:#8ae0b4;--paper:#16211c;--grid:rgba(255,255,255,.045);--note:#243029;--note-line:#8f7a2f;--pencil:#e7c27a}
 .aha-boardScroll{position:absolute;inset:0;overflow:auto;padding:22px 30px 40px}
-.aha-boardTitle{font-size:28px;line-height:38px;color:var(--head);margin:0 0 14px;font-weight:700}
+.aha-boardTitle{font-size:calc(32px*var(--board-scale,1));line-height:calc(43px*var(--board-scale,1));color:var(--head);margin:0 0 14px;font-weight:700}
 .aha-boardTitle span{background:linear-gradient(transparent 62%,var(--marker) 62%,var(--marker) 92%,transparent 92%)}
 .aha-cols{display:grid;grid-template-columns:1fr 1fr;gap:34px;align-items:start}
 .aha-colBody{display:flex;flex-direction:column;gap:12px;min-width:0}
-.aha-op{position:relative;isolation:isolate;min-width:0;font-size:19px;line-height:30px}
+.aha-op{position:relative;isolation:isolate;min-width:0;font-size:calc(22px*var(--board-scale,1));line-height:calc(34px*var(--board-scale,1))}
 /* Text hugs its own width so the highlighter covers the words, not the column. */
 .aha-op:is([data-t=p],[data-t=h],[data-t=list]){align-self:flex-start;max-width:100%}
 .aha-op[data-now=true]::after{content:'';position:absolute;inset:-2px -6px;border-radius:9px;background:var(--marker);opacity:.42;z-index:-1;pointer-events:none;animation:aha-sweep .55s ease-out both}
 .aha-op[data-now=true]:not([data-t=p],[data-t=h],[data-t=list])::after{background:transparent;box-shadow:0 0 0 3px var(--marker);opacity:1}
 @keyframes aha-sweep{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0 0 0 0)}}
 @media (prefers-reduced-motion:reduce){.aha-op[data-now=true]::after{animation:none}}
-.aha-op-h{font-size:23px;line-height:32px;color:var(--head);font-weight:700}
+.aha-op-h{font-size:calc(27px*var(--board-scale,1));line-height:calc(37px*var(--board-scale,1));color:var(--head);font-weight:700;padding-left:12px;border-left:4px solid color-mix(in srgb,var(--head) 70%,transparent)}
 .aha-op-h span{background:linear-gradient(transparent 60%,var(--marker) 60%,var(--marker) 92%,transparent 92%)}
 .aha-op-p,.aha-op-note,.aha-op-h,.aha-boardTitle{white-space:pre-line}
 .aha-op-p strong{font-weight:700}
 .aha-op mark{background:var(--marker);color:inherit;border-radius:3px;padding:0 2px}
-.aha-op-math{display:flex;justify-content:safe center;font-size:1.06em;overflow-x:auto;overflow-y:hidden;font-family:inherit}
+.aha-op-math{display:flex;justify-content:safe center;font-size:1.06em;overflow-x:auto;overflow-y:hidden;font-family:inherit;padding:4px 12px;border-radius:10px;background:color-mix(in srgb,var(--head) 7%,transparent)}
 .aha-op-math .katex{font-size:1.15em}
 /* Too long for one line even at 70 %: break after =, + and → as inline math does (board/fit.js). */
 .aha-op-math[data-fit=wrap] .katex-display>.katex{white-space:normal}
 /* An equation number follows its formula instead of covering the formula's end. */
 .aha-op-math .katex-display>.katex>.katex-html>.katex-tag{position:static;display:inline-block;margin-left:1em}
 .aha-op-list{margin:0;padding-left:1.3em}.aha-op-list li{margin:2px 0}
-.aha-op-note{border:2px solid var(--note-line);background:var(--note);border-radius:12px;padding:8px 12px}
-.aha-op-note[data-tone=warn]{--note-line:var(--accent)}.aha-op-note[data-tone=tip]{--note-line:var(--accent2)}
+.aha-op-note{border:2px solid var(--note-line);border-left-width:7px;background:var(--note);border-radius:12px;padding:8px 14px 8px 12px}
+.aha-op-note[data-tone=key]{--note-line:var(--accent2);background:color-mix(in srgb,var(--accent2) 22%,var(--note))}
+.aha-op-note[data-tone=tip]{--note-line:var(--head);background:color-mix(in srgb,var(--head) 10%,var(--note))}
+.aha-op-note[data-tone=warn]{--note-line:var(--accent);background:color-mix(in srgb,var(--accent) 12%,var(--note))}
+.aha-op-note[data-tone=example]{--note-line:var(--pencil);background:color-mix(in srgb,var(--pencil) 14%,var(--note))}
 .aha-op-figure{display:flex;flex-direction:column;align-items:center;gap:4px;width:100%}
 .aha-op-figure>div{width:100%;display:flex;justify-content:center}
 .aha-op-figure svg{width:100%;max-width:560px;height:auto;max-height:380px;overflow:visible}
-.aha-figCaption{font-size:15px;color:var(--ink-soft)}
+.aha-figCaption{font-size:calc(16.5px*var(--board-scale,1));color:var(--ink-soft)}
+.aha-isvg{display:flex;flex-direction:column;gap:6px;width:100%}
+.aha-isvgHost{width:100%}
+.aha-isvgHost [data-aha-hot=true]{cursor:pointer}
+.aha-isvgHost [data-aha-hot=true]:hover{filter:drop-shadow(0 0 5px rgba(47,111,222,.55))}
+.aha-isvgHost [data-aha-hot-active=true]{filter:drop-shadow(0 0 6px rgba(47,111,222,.9))}
+.aha-isvgBar{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:calc(16px*var(--board-scale,1));line-height:1.5;color:var(--ink-soft)}
+.aha-isvgHint{flex:1;min-width:0}
+.aha-isvgCount{flex:0 0 auto;font-variant-numeric:tabular-nums}
+.aha-isvgNote{border:2px solid var(--head);border-left-width:7px;border-radius:10px;padding:8px 12px;background:color-mix(in srgb,var(--head) 8%,var(--paper));font-size:calc(18px*var(--board-scale,1));line-height:calc(27px*var(--board-scale,1))}
+.aha-isvgNote b{display:block;color:var(--head);font-weight:700}
+.aha-isvgNote[data-tone=green]{border-color:var(--accent2);background:color-mix(in srgb,var(--accent2) 10%,var(--paper))}
+.aha-isvgNote[data-tone=orange]{border-color:var(--pencil);background:color-mix(in srgb,var(--pencil) 12%,var(--paper))}
+.aha-isvgNote[data-tone=red]{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 10%,var(--paper))}
+.aha-isvgNote[data-tone=purple]{border-color:#7a4fd6;background:color-mix(in srgb,#7a4fd6 10%,var(--paper))}
 .aha-op-missing{display:flex;flex-direction:column;align-items:center;gap:6px;width:100%;box-sizing:border-box;padding:16px 14px;border:2px dashed color-mix(in srgb,var(--ink-soft) 55%,transparent);border-radius:12px;text-align:center;color:var(--ink-soft)}
 .aha-op-missingHead{display:flex;align-items:center;justify-content:center;gap:8px;font-size:15px;font-weight:600}
 .aha-op-missing[data-redraw=true]{border-color:color-mix(in srgb,var(--head) 45%,transparent)}
@@ -469,15 +486,16 @@ a.aha-btn{text-decoration:none}
 .aha-plot{display:flex;flex-direction:column;align-items:center;gap:6px;width:100%}
 .aha-plotSliders{display:grid;gap:4px;width:min(100%,520px);transition:opacity .3s}
 .aha-plotSliders[data-written=false]{opacity:0;pointer-events:none}
-.aha-plotSlider{display:grid;grid-template-columns:minmax(56px,auto) 1fr 3.4em;align-items:center;gap:10px;font-size:15px;line-height:22px;color:var(--ink);cursor:pointer}
+.aha-plotSlider{display:grid;grid-template-columns:minmax(56px,auto) 1fr 3.4em;align-items:center;gap:10px;font-size:calc(16.5px*var(--board-scale,1));line-height:calc(24px*var(--board-scale,1));color:var(--ink);cursor:pointer}
 .aha-plotSlider input{width:100%;margin:0;accent-color:var(--head);cursor:pointer}
 .aha-plotValue{font-variant-numeric:tabular-nums;color:var(--ink-soft);text-align:right;white-space:nowrap}
 .aha-board[data-theme=dark] .aha-op-figure svg [stroke="#2b2b2b"],.aha-board[data-theme=dark] .aha-op-figure svg [stroke="#23262f"]{stroke:#ecebe4}
 .aha-board[data-theme=dark] .aha-op-figure svg [fill="#2b2b2b"],.aha-board[data-theme=dark] .aha-op-figure svg text:not([fill]){fill:#ecebe4}
-.aha-op-table{border-collapse:collapse;font-size:16px;line-height:24px}
-.aha-op-table th,.aha-op-table td{border:1.6px solid var(--ink-soft);padding:3px 10px;text-align:left}
-.aha-op-table th{color:var(--head)}
-.aha-op-code{margin:0;padding:10px 12px;border-radius:10px;background:rgba(0,0,0,.05);font:13.5px/20px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;white-space:pre;overflow:auto;color:var(--ink)}
+.aha-op-table{border-collapse:collapse;font-size:calc(18px*var(--board-scale,1));line-height:calc(26px*var(--board-scale,1));border-radius:8px;overflow:hidden;box-shadow:0 0 0 1.6px var(--ink-soft)}
+.aha-op-table th,.aha-op-table td{border-bottom:1px solid color-mix(in srgb,var(--ink-soft) 42%,transparent);border-left:1px solid color-mix(in srgb,var(--ink-soft) 42%,transparent);padding:4px 11px;text-align:left}
+.aha-op-table th{border-bottom:2px solid var(--ink-soft);color:var(--head);background:color-mix(in srgb,var(--head) 12%,transparent)}
+.aha-op-table tbody tr:nth-child(even),.aha-op-table tr:nth-child(even){background:color-mix(in srgb,var(--ink) 4%,transparent)}
+.aha-op-code{margin:0;padding:10px 12px;border-radius:10px;background:rgba(0,0,0,.05);font:calc(15px*var(--board-scale,1))/calc(22px*var(--board-scale,1)) ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;white-space:pre;overflow:auto;color:var(--ink)}
 .aha-board[data-theme=dark] .aha-op-code{background:rgba(255,255,255,.06)}
 .aha-op-anim{width:100%;border:0;border-radius:10px;background:transparent}
 .aha-op[data-aside=true]{padding-left:10px;border-left:3px dashed var(--accent2)}
@@ -505,17 +523,30 @@ a.aha-btn{text-decoration:none}
 .aha-buffering{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:max-content;max-width:calc(100% - 28px);display:flex;align-items:center;gap:10px;padding:10px 16px;border-radius:12px;background:var(--aha-surface);border:1px solid var(--aha-border);color:var(--aha-text);font-family:inherit;z-index:4}
 @container board (max-width:640px){.aha-cols{grid-template-columns:1fr}.aha-boardScroll{padding:16px}.aha-frame{padding:16px}}
 /* The canvas view: every page as a frame on a desk that pans and zooms. */
-.aha-board[data-view=canvas]{background:var(--desk);background-image:none}
+.aha-board[data-view=canvas]{background:var(--desk);background-image:radial-gradient(circle at 50% 0%,color-mix(in srgb,var(--ink) 4%,transparent),transparent 55%)}
 .aha-canvas{position:absolute;inset:0;overflow:hidden;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}
 .aha-canvas[data-panning=true]{cursor:grabbing}
+.aha-canvas[data-zoomdrag=true]{cursor:ns-resize}
 .aha-canvasWorld{position:absolute;left:0;top:0;transform-origin:0 0;display:flex;flex-direction:column;gap:28px;will-change:transform}
-.aha-frame{position:relative;padding:22px 30px 40px;border-radius:14px;background:var(--paper);background-image:radial-gradient(var(--grid) 1px,transparent 1.2px);background-size:22px 22px;border:1px solid color-mix(in srgb,var(--ink) 9%,transparent);box-shadow:0 1px 2px rgba(0,0,0,.06),0 10px 28px rgba(0,0,0,.07)}
-.aha-board[data-theme=dark] .aha-frame{box-shadow:0 1px 2px rgba(0,0,0,.4),0 10px 28px rgba(0,0,0,.35)}
+.aha-frame{position:relative;padding:22px 30px 40px;border-radius:14px;background:var(--paper);background-image:radial-gradient(var(--grid) 1px,transparent 1.2px),linear-gradient(180deg,transparent,color-mix(in srgb,var(--ink) 3%,transparent));background-size:22px 22px,100% 100%;border:1px solid color-mix(in srgb,var(--ink) 12%,transparent);box-shadow:0 1px 2px rgba(0,0,0,.06),0 12px 30px rgba(0,0,0,.10),inset 0 1px 0 color-mix(in srgb,var(--paper) 80%,#fff)}
+.aha-board[data-theme=dark] .aha-frame{box-shadow:0 1px 2px rgba(0,0,0,.4),0 14px 34px rgba(0,0,0,.42),inset 0 1px 0 rgba(255,255,255,.04)}
 .aha-canvasBar{position:absolute;right:12px;top:10px;display:flex;gap:4px;align-items:center;z-index:4;font-family:system-ui,sans-serif}
 .aha-canvasBar button{min-width:28px;height:28px;padding:0 8px;border-radius:7px;border:1px solid color-mix(in srgb,var(--ink-soft) 60%,transparent);background:var(--paper);color:var(--ink);cursor:pointer;font:inherit;font-size:12.5px;line-height:1}
 .aha-canvasBar button:hover{border-color:var(--ink-soft)}
 .aha-canvasZoom{font-variant-numeric:tabular-nums;min-width:52px}
 .aha-canvasBar .aha-canvasFollow{background:var(--head);border-color:var(--head);color:var(--paper);font-weight:600;padding:0 12px}
+/* Right-click a piece of board content to select it and ask about it; the
+   left button still drags the board, so the two never interfere. */
+.aha-op[data-selectable=true]{border-radius:10px;transition:box-shadow .12s,background .12s}
+.aha-op[data-selectable=true]:hover{box-shadow:0 0 0 2px color-mix(in srgb,var(--head) 40%,transparent);background:color-mix(in srgb,var(--head) 5%,transparent)}
+.aha-selectTip{display:inline-flex;align-items:center;gap:4px;padding:3px 8px;border-radius:999px;background:var(--aha-soft);color:var(--aha-muted);font-size:${px(12.5)};white-space:nowrap;cursor:default}
+.aha-op[data-selected=true]{box-shadow:0 0 0 2.5px var(--head),0 0 0 6px color-mix(in srgb,var(--head) 18%,transparent);background:color-mix(in srgb,var(--head) 8%,transparent)}
+.aha-opCheck{position:absolute;top:-9px;left:-9px;width:20px;height:20px;border-radius:50%;background:var(--head);color:#fff;font-size:12px;line-height:20px;text-align:center;font-weight:700;z-index:3}
+.aha-selectHint{position:absolute;left:50%;top:10px;transform:translateX(-50%);z-index:7;display:flex;align-items:center;gap:10px;padding:6px 8px 6px 14px;border-radius:999px;background:var(--aha-surface);border:1px solid var(--aha-border);box-shadow:0 8px 24px rgba(0,0,0,.14);color:var(--aha-text);font-size:${px(13.5)}}
+.aha-selectAsk{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);z-index:8;width:min(560px,calc(100% - 28px));display:flex;flex-direction:column;gap:8px;padding:12px;border-radius:14px;background:var(--aha-surface);border:1px solid var(--aha-border);box-shadow:0 16px 44px rgba(0,0,0,.22);color:var(--aha-text)}
+.aha-selectQuote{padding:6px 10px;border-left:3px solid var(--head);background:var(--aha-soft);border-radius:6px;color:var(--aha-muted);font-size:${px(13.5)};line-height:1.5;white-space:pre-line;max-height:88px;overflow:auto}
+.aha-selectActions{display:flex;align-items:center;gap:8px}
+.aha-selectHintText{flex:1;min-width:0;color:var(--aha-muted);font-size:${px(12.5)}}
 
 /* Board pages laid out off screen for PDF and PNG exports (capture.js). */
 .aha-exportPages{position:fixed;left:-40000px;top:0;display:flex;flex-direction:column;align-items:flex-start;gap:24px;pointer-events:none}

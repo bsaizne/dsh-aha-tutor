@@ -112,6 +112,57 @@ function DrawnSvg({ markup, reveal, caption, fit = false, fallback = null }) {
   </div>
 }
 
+// An interactive diagram: a plain svg whose named pieces (id) answer a click.
+// Clicking a hotspot highlights it and shows its explanation; the counter
+// shows how many were seen. Told by data (hotspots), no scripts.
+function InteractiveSvg({ op, reveal, still = false, labels, onInteract }) {
+  const box = useRef(null)
+  const [active, setActive] = useState(null)
+  const [seen, setSeen] = useState(() => new Set())
+  const targets = useMemo(() => op.hotspots.map(spot => spot.target), [op.hotspots])
+  useEffect(() => { setActive(null); setSeen(new Set()) }, [op.id])
+  useEffect(() => {
+    const node = box.current
+    if (!node) return undefined
+    for (const el of node.querySelectorAll('[data-aha-hot]')) el.toggleAttribute('data-aha-hot-active', el.id === active)
+    return undefined
+  }, [active, reveal])
+  useEffect(() => {
+    const node = box.current
+    if (!node || still || reveal < 1) return undefined
+    const wanted = new Set(targets)
+    for (const el of node.querySelectorAll('[id]')) if (wanted.has(el.id)) el.setAttribute('data-aha-hot', 'true')
+    const onClick = event => {
+      let el = event.target
+      while (el && el !== node) {
+        if (el.id && wanted.has(el.id)) {
+          onInteract?.()
+          setActive(current => (current === el.id ? null : el.id))
+          setSeen(current => (current.has(el.id) ? current : new Set(current).add(el.id)))
+          return
+        }
+        el = el.parentElement
+      }
+    }
+    node.addEventListener('click', onClick)
+    return () => node.removeEventListener('click', onClick)
+  }, [targets, reveal, still, onInteract])
+  const chosen = active ? op.hotspots.find(spot => spot.target === active) : null
+  return <div className="aha-isvg">
+    <div ref={box} className="aha-isvgHost">
+      <DrawnSvg markup={op.svg} reveal={reveal} caption={op.caption} fit fallback={<MissingFigure op={{ of: 'svg', caption: op.caption }} labels={labels} reveal={reveal} still={still} />} />
+    </div>
+    {reveal >= 1 && !still ? <div className="aha-isvgBar">
+      {op.hint ? <span className="aha-isvgHint"><Inline text={op.hint} /></span> : <span />}
+      <span className="aha-isvgCount">{seen.size}/{op.hotspots.length}{seen.size === op.hotspots.length ? ' ✓' : ''}</span>
+    </div> : null}
+    {chosen && !still ? <div className="aha-isvgNote" data-tone={chosen.tone}>
+      {chosen.label ? <b><Inline text={chosen.label} /></b> : null}
+      <Inline text={chosen.text} />
+    </div> : null}
+  </div>
+}
+
 // A function plot, computed from its formulas. Its sliders, when it has any
 // and is not an export, move the curves; touching one pauses the lesson.
 function PlotFigure({ op, reveal, still, onInteract, labels }) {
@@ -237,7 +288,7 @@ function AnimationStill({ op, label = '', labels, failed = false }) {
 // fixedNote(op): the badge of an op corrected after the learner challenged
 // it ({ label, title }), when the view shows one. figureLabels: what a
 // picture that could not be drawn says (FIGURE_LABELS).
-function OpView({ op, reveal, marks, aside, now, opRef, theme, still = false, animationLabel = '', onInteract, fixedNote, figureLabels = FIGURE_LABELS }) {
+function OpView({ op, reveal, marks, aside, now, opRef, theme, still = false, animationLabel = '', onInteract, fixedNote, figureLabels = FIGURE_LABELS, selected = false, onSelect }) {
   const markDecor = marks.map(mark => <span key={mark.id} className={mark.style === 'circle' ? 'aha-markRing' : mark.style === 'box' ? 'aha-markBox' : 'aha-markLine'} style={{ opacity: mark.reveal, clipPath: `inset(0 ${100 - mark.reveal * 100}% 0 0)` }} />)
   let body
   switch (op.t) {
@@ -267,6 +318,9 @@ function OpView({ op, reveal, marks, aside, now, opRef, theme, still = false, an
       break
     case 'svg':
       body = <DrawnSvg markup={op.svg} reveal={reveal} caption={op.caption} fit fallback={<MissingFigure op={{ of: 'svg', caption: op.caption }} labels={figureLabels} reveal={reveal} still />} />
+      break
+    case 'isvg':
+      body = <InteractiveSvg op={op} reveal={reveal} still={still} labels={figureLabels} onInteract={onInteract} />
       break
     case 'chart':
       body = <DrawnSvg markup={chartSvg(op)} reveal={reveal} caption="" />
@@ -298,10 +352,19 @@ function OpView({ op, reveal, marks, aside, now, opRef, theme, still = false, an
       body = null
   }
   const fixed = op.fixed && fixedNote && reveal >= 1 ? fixedNote(op) : null
-  return <div ref={opRef} className="aha-op" data-t={op.t} data-aside={aside ? 'true' : undefined} data-now={now ? 'true' : undefined} data-op={op.id}>
+  // Picking a piece of content to ask about is a RIGHT-CLICK, so the left
+  // button stays free for dragging the board: they never interfere. A right
+  // click on an op selects it; the browser's own context menu is suppressed.
+  // Any visible piece — including the teacher's answers inserted by an
+  // earlier question (aside steps) — can be picked to ask about it.
+  const selectable = reveal > 0 && Boolean(onSelect)
+  const onContextMenu = selectable ? event => { event.preventDefault(); event.stopPropagation(); onSelect?.(op) } : undefined
+  return <div ref={opRef} className="aha-op" data-t={op.t} data-aside={aside ? 'true' : undefined} data-now={now ? 'true' : undefined} data-op={op.id}
+    data-selectable={selectable ? 'true' : undefined} data-selected={selected ? 'true' : undefined} onContextMenu={onContextMenu}>
     {body}
     {markDecor}
     {fixed ? <span className="aha-fixed" title={fixed.title}>✎ {fixed.label}</span> : null}
+    {selected ? <span className="aha-opCheck" aria-hidden="true">✓</span> : null}
   </div>
 }
 
@@ -354,7 +417,7 @@ const PENCIL_OPS = new Set(['p', 'h', 'list', 'note', 'math', 'title'])
 
 // One page as written so far: its title and two columns of ops.
 function PageContent({ page, title, board, activeRef }) {
-  const { reveal, marks, nowIds, opMeta, activeOp, theme, onInteract, fixedNote, figureLabels } = board
+  const { reveal, marks, nowIds, opMeta, activeOp, theme, onInteract, fixedNote, figureLabels, selectedId, onSelect } = board
   const titleReveal = title ? reveal(title.id) : 1
   return <>
     {page.title && titleReveal > 0 ? <h2 className="aha-boardTitle"><span><Inline text={page.title} reveal={titleReveal} /></span></h2> : null}
@@ -364,7 +427,7 @@ function PageContent({ page, title, board, activeRef }) {
           const amount = reveal(op.id)
           if (amount <= 0) return null
           const isActive = activeOp?.id === op.id && amount < 1
-          return <OpView key={op.id} op={op} reveal={amount} marks={marks.get(op.id) ?? []} aside={opMeta.get(op.id)?.aside} now={nowIds.has(op.id)} opRef={isActive ? activeRef : undefined} theme={theme} onInteract={onInteract} fixedNote={fixedNote} figureLabels={figureLabels} />
+          return <OpView key={op.id} op={op} reveal={amount} marks={marks.get(op.id) ?? []} aside={opMeta.get(op.id)?.aside} now={nowIds.has(op.id)} opRef={isActive ? activeRef : undefined} theme={theme} onInteract={onInteract} fixedNote={fixedNote} figureLabels={figureLabels} selected={selectedId === op.id} onSelect={onSelect} />
         })}
       </div>)}
     </div>
@@ -390,7 +453,7 @@ const PageFrame = memo(function PageFrame({ index, page, title, board, activeRef
   return <section className="aha-frame" data-frame={index} aria-label={label}>
     <PageContent page={page} title={title} board={board} activeRef={activeRef} />
   </section>
-}, (before, after) => before.signature === after.signature && before.page === after.page && before.activeRef === after.activeRef && before.board.theme === after.board.theme && before.label === after.label)
+}, (before, after) => before.signature === after.signature && before.page === after.page && before.activeRef === after.activeRef && before.board.theme === after.board.theme && before.board.selectedId === after.board.selectedId && before.label === after.label)
 
 // One page at a time, with a pager; the page scrolls when it is taller than
 // the board.
@@ -454,7 +517,8 @@ function CanvasView({ board, layout, position, activePage, pencil, cover }) {
   const [camera, setCamera] = useState({ x: MARGIN, y: MARGIN, k: 1, animate: false })
   const [following, setFollowing] = useState(true)
   const [panning, setPanning] = useState(false)
-  const state = useRef({ camera, size, pointers: new Map(), drag: null })
+  const [zoomDragging, setZoomDragging] = useState(false)
+  const state = useRef({ camera, size, pointers: new Map(), drag: null, zoom: null })
   const shownPage = useRef(-1)
   state.current.camera = camera
   state.current.size = size
@@ -476,9 +540,9 @@ function CanvasView({ board, layout, position, activePage, pencil, cover }) {
     setCamera(current => ({ ...keepInView(typeof next === 'function' ? next(current) : next, state.current.size, worldBox()), animate }))
   }
 
-  // Wheel and trackpad: scroll to pan, ctrl/⌘ (or a pinch) to zoom. Listened
-  // to directly, since React's wheel listener cannot prevent the page from
-  // scrolling.
+  // Wheel and trackpad: scroll to pan; ctrl/⌘ (a pinch) zooms. A middle-button
+  // drag also zooms (see below). Listened to directly, since React's wheel
+  // listener cannot prevent the page from scrolling.
   useEffect(() => {
     const element = viewport.current
     if (!element) return undefined
@@ -494,7 +558,22 @@ function CanvasView({ board, layout, position, activePage, pencil, cover }) {
   }, [])
 
   // Drag with a mouse or one finger to pan; two fingers pinch to zoom.
+  // Middle-button drag zooms around where the drag began: drag up to zoom in,
+  // down to zoom out. Works with the left button held too.
+  const beginZoomDrag = event => {
+    state.current.zoom = { pointerId: event.pointerId, x: event.clientX, y: event.clientY, camera: state.current.camera }
+    state.current.pointers.clear()
+    state.current.drag = null
+    setPanning(false)
+    setZoomDragging(true)
+    viewport.current?.setPointerCapture?.(event.pointerId)
+  }
   const onPointerDown = event => {
+    if (event.pointerType === 'mouse' && event.button === 1) {
+      event.preventDefault()
+      beginZoomDrag(event)
+      return
+    }
     if (event.pointerType === 'mouse' && event.button !== 0) return
     if (event.target.closest?.('button,a,input,textarea,select,iframe,.aha-canvasBar')) return
     state.current.pointers.set(event.pointerId, { x: event.clientX, y: event.clientY })
@@ -502,6 +581,16 @@ function CanvasView({ board, layout, position, activePage, pencil, cover }) {
     viewport.current?.setPointerCapture?.(event.pointerId)
   }
   const onPointerMove = event => {
+    const zoom = state.current.zoom
+    if (zoom) {
+      if (!(event.buttons & 4)) { state.current.zoom = null; setZoomDragging(false); return }
+      const box = viewport.current.getBoundingClientRect()
+      const factor = Math.exp((zoom.y - event.clientY) * 0.008)
+      move(zoomAt(zoom.camera, zoom.x - box.left, zoom.y - box.top, factor), { manual: true })
+      return
+    }
+    // A middle button pressed while the pointer is down (left held) starts the same zoom drag.
+    if (event.pointerType === 'mouse' && (event.buttons & 4)) { beginZoomDrag(event); return }
     const { pointers, drag } = state.current
     const previous = pointers.get(event.pointerId)
     if (!previous) return
@@ -527,6 +616,14 @@ function CanvasView({ board, layout, position, activePage, pencil, cover }) {
     }, { manual: true })
   }
   const onPointerUp = event => {
+    if (state.current.zoom) {
+      state.current.zoom = null
+      setZoomDragging(false)
+      state.current.pointers.delete(event.pointerId)
+      state.current.drag = null
+      setPanning(false)
+      return
+    }
     state.current.pointers.delete(event.pointerId)
     if (!state.current.pointers.size) {
       state.current.drag = null
@@ -535,6 +632,9 @@ function CanvasView({ board, layout, position, activePage, pencil, cover }) {
   }
 
   const fit = (rect, maxZoom) => move(fitRect(state.current.size, rect, { margin: MARGIN, maxZoom }), { animate: true, manual: true })
+  // A right click on the empty board shows no browser menu (on an op, the op
+  // handles it and stops it from reaching here).
+  const onContextMenu = event => { if (!event.target.closest?.('.aha-op')) event.preventDefault() }
   const onDoubleClick = event => {
     const frame = event.target.closest?.('.aha-frame')
     if (frame) fit({ x: frame.offsetLeft, y: frame.offsetTop, width: frame.offsetWidth, height: frame.offsetHeight })
@@ -576,8 +676,8 @@ function CanvasView({ board, layout, position, activePage, pencil, cover }) {
 
   const shown = layout.pages.map((page, index) => index).filter(index => !position || index <= activePage)
   return <>
-    <div ref={viewport} className="aha-canvas" data-panning={panning ? 'true' : undefined}
-      onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerUp} onPointerCancel={onPointerUp} onDoubleClick={onDoubleClick}>
+    <div ref={viewport} className="aha-canvas" data-panning={panning ? 'true' : undefined} data-zoomdrag={zoomDragging ? 'true' : undefined}
+      onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerUp} onPointerCancel={onPointerUp} onDoubleClick={onDoubleClick} onContextMenu={onContextMenu}>
       <div ref={world} className="aha-canvasWorld" style={{ width: frameWidth, transform: `translate(${camera.x}px, ${camera.y}px) scale(${camera.k})`, transition: camera.animate ? 'transform .45s ease' : 'none' }}>
         {shown.map(index => <PageFrame key={index} index={index} page={layout.pages[index]} title={board.titles.get(index)} board={board}
           signature={pageSignature(layout.pages[index], board.titles.get(index), board)} activeRef={index === activePage ? activeRef : null} label={t('canvasPage', { n: index + 1 })} />)}
@@ -602,7 +702,7 @@ function CanvasView({ board, layout, position, activePage, pencil, cover }) {
 // onInteract: the learner touched something on the board (a plot's slider).
 // cover: how many pixels of the board's bottom a card hides (a check); what
 // was written last is kept above it.
-export function Board({ steps, position, theme = 'light', font = 'hand', buffering = false, bufferingLabel = '', view = 'canvas', onInteract, cover = 0 }) {
+export function Board({ steps, position, theme = 'light', font = 'hand', buffering = false, bufferingLabel = '', view = 'canvas', onInteract, cover = 0, selectedId, onSelectOp }) {
   const { t } = useApp()
   const layout = useMemo(() => layoutBoard(steps), [steps])
   const text = useMemo(() => (font === 'hand' ? boardText(steps) : ''), [steps, font])
@@ -645,7 +745,7 @@ export function Board({ steps, position, theme = 'light', font = 'hand', bufferi
   const nowIds = new Set(position?.now ?? [])
   const fixedNote = op => ({ label: t('fixed'), title: t('fixedWas', { was: op.fixed.was }) })
   const figureLabels = useMemo(() => ({ missing: t('figureMissing'), redrawing: t('figureRedrawing'), animation: t('animationFailed') }), [t])
-  const board = { reveal, marks, nowIds, opMeta, activeOp, theme, titles, onInteract, fixedNote, figureLabels }
+  const board = { reveal, marks, nowIds, opMeta, activeOp, theme, titles, onInteract, fixedNote, figureLabels, selectedId, onSelect: onSelectOp }
   const pencil = activeOp && position && position.progress < 1 && PENCIL_OPS.has(activeOp.t) ? position : null
   const View = view === 'pages' ? PagedView : CanvasView
 

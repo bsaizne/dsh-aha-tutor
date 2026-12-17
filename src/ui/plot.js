@@ -110,7 +110,7 @@ export function plotSvg(op, values = defaultValues(op), { width = 420, height = 
     let row = 0
     let at = 36
     names.forEach((name, index) => {
-      const size = 24 + textWidth(name, 13)
+      const size = 24 + textWidth(name, 15.5)
       if (at + size > width - 12 && at > 36) {
         row += 1
         at = 36
@@ -120,8 +120,8 @@ export function plotSvg(op, values = defaultValues(op), { width = 420, height = 
     })
   }
   const legendRows = legend.length ? legend[legend.length - 1].row + 1 : 0
-  const head = (op.title ? 28 : 0) + legendRows * 19
-  const margin = { top: head + 20, right: 30, bottom: 32, left: 40 }
+  const head = (op.title ? 34 : 0) + legendRows * 22
+  const margin = { top: head + 20, right: 30, bottom: 42, left: 50 }
   // Equal scales: the height follows the ranges, within limits, and the
   // range with room to spare widens so a circle stays round.
   if (op.equal) {
@@ -141,7 +141,7 @@ export function plotSvg(op, values = defaultValues(op), { width = 420, height = 
   const color = index => CHART_COLORS[index % CHART_COLORS.length]
   const shapes = []
   const texts = []
-  const text = (x, y, content, { size = 13, anchor = 'middle', fill = CHART_INK, italic = false, weight } = {}) => {
+  const text = (x, y, content, { size = 16, anchor = 'middle', fill = CHART_INK, italic = false, weight } = {}) => {
     texts.push(`<text x="${fixed(x)}" y="${fixed(y)}" font-size="${size}" text-anchor="${anchor}" fill="${fill}"${italic ? ' font-style="italic"' : ''}${weight ? ` font-weight="${weight}"` : ''}>${escapeXml(figureText(content))}</text>`)
   }
 
@@ -153,23 +153,23 @@ export function plotSvg(op, values = defaultValues(op), { width = 420, height = 
   shapes.push(`<line x1="${fixed(axisX)}" y1="${fixed(box.bottom + 4)}" x2="${fixed(axisX)}" y2="${fixed(box.top - 10)}" stroke="${CHART_INK}" stroke-width="1.5" stroke-linecap="round"/>`)
   shapes.push(`<path d="M${fixed(axisX)} ${fixed(box.top - 12)} l-4 9 l4 -2 l4 2 Z" fill="${CHART_INK}" stroke="${CHART_INK}" stroke-width="1" stroke-linejoin="round"/>`)
   // The axis names sit by the arrow tips, clear of the tick labels.
-  text(box.right + 16, axisY < box.top + 16 ? axisY + 18 : axisY - 8, op.xLabel || 'x', { size: 15, italic: !op.xLabel, anchor: 'end' })
-  text(axisX + 8, box.top - 2, op.yLabel || 'y', { size: 15, italic: !op.yLabel, anchor: 'start' })
+  text(box.right + 16, axisY < box.top + 16 ? axisY + 18 : axisY - 8, op.xLabel || 'x', { size: 18, italic: !op.xLabel, anchor: 'end' })
+  text(axisX + 8, box.top - 2, op.yLabel || 'y', { size: 18, italic: !op.yLabel, anchor: 'start' })
   const origin = x0 <= 0 && x1 >= 0 && y0 <= 0 && y1 >= 0
-  if (origin) text(axisX - 8, axisY + 17, 'O', { size: 13, italic: true })
+  if (origin) text(axisX - 8, axisY + 17, 'O', { size: 15.5, italic: true })
   const xTicks = (op.xPi ? piTicks(x0, x1) : niceTicks(x0, x1, 6)).filter(value => value >= x0 - 1e-9 && value <= x1 + 1e-9)
   for (const tick of xTicks) {
     if (origin && Math.abs(tick) < 1e-12) continue
     const x = sx(tick)
     if (Math.abs(x - axisX) < 3 && !origin) continue
     shapes.push(`<line x1="${fixed(x)}" y1="${fixed(axisY - 3)}" x2="${fixed(x)}" y2="${fixed(axisY + 3)}" stroke="${CHART_INK}" stroke-width="1.2"/>`)
-    text(x, axisY + 18, label(tick), { size: 12.5 })
+    text(x, axisY + 18, label(tick), { size: 15.5 })
   }
   for (const tick of niceTicks(y0, y1, 5).filter(value => value >= y0 - 1e-9 && value <= y1 + 1e-9)) {
     if (origin && Math.abs(tick) < 1e-12) continue
     const y = sy(tick)
     shapes.push(`<line x1="${fixed(axisX - 3)}" y1="${fixed(y)}" x2="${fixed(axisX + 3)}" y2="${fixed(y)}" stroke="${CHART_INK}" stroke-width="1.2"/>`)
-    text(axisX - 6, y + 4.5, label(tick), { size: 12.5, anchor: 'end' })
+    text(axisX - 6, y + 5.5, label(tick), { size: 15.5, anchor: 'end' })
   }
 
   const curves = sampleCurves(op, prepared.compiled, params, { min: x0, max: x1 })
@@ -197,7 +197,7 @@ export function plotSvg(op, values = defaultValues(op), { width = 420, height = 
       let x = top[middle][0]
       // Off the y axis, whose tick labels sit there.
       if (Math.abs(x - axisX) < 28) x = axisX + 28
-      text(x, Math.min(box.bottom - 6, top[middle][1] + (bottom[middle][1] - top[middle][1]) * 0.6 + 4), shade.label, { size: 13, fill: color(shade.fn), weight: 600 })
+      text(x, Math.min(box.bottom - 6, top[middle][1] + (bottom[middle][1] - top[middle][1]) * 0.6 + 4), shade.label, { size: 15.5, fill: color(shade.fn), weight: 600 })
     }
   }
 
@@ -216,12 +216,12 @@ export function plotSvg(op, values = defaultValues(op), { width = 420, height = 
       if (line.x < x0 || line.x > x1) continue
       const x = sx(line.x)
       shapes.push(`<line x1="${fixed(x)}" y1="${fixed(box.top)}" x2="${fixed(x)}" y2="${fixed(box.bottom)}" stroke="${GUIDE}" stroke-opacity="0.55" stroke-width="1.3" stroke-dasharray="6 5"/>`)
-      if (line.label) text(x + 5, box.top + 12, line.label, { size: 13, anchor: 'start' })
+      if (line.label) text(x + 5, box.top + 12, line.label, { size: 15.5, anchor: 'start' })
     } else {
       if (line.y < y0 || line.y > y1) continue
       const y = sy(line.y)
       shapes.push(`<line x1="${fixed(box.left)}" y1="${fixed(y)}" x2="${fixed(box.right)}" y2="${fixed(y)}" stroke="${GUIDE}" stroke-opacity="0.55" stroke-width="1.3" stroke-dasharray="6 5"/>`)
-      if (line.label) text(box.right - 2, y - 5, line.label, { size: 13, anchor: 'end' })
+      if (line.label) text(box.right - 2, y - 5, line.label, { size: 15.5, anchor: 'end' })
     }
   }
 
@@ -244,8 +244,8 @@ export function plotSvg(op, values = defaultValues(op), { width = 420, height = 
       const below = Number.isFinite(curveY) ? curveY < endY : false
       const wide = textWidth(tangent.label, 13)
       const y = below ? Math.min(box.bottom - 4, endY + 14) : Math.max(box.top + 12, endY - 6)
-      if (endX + 6 + wide <= box.right + 24) text(endX + 6, y, tangent.label, { size: 13, anchor: 'start', fill: TANGENT })
-      else text(endX - 6, below ? Math.min(box.bottom - 4, endY + 28) : y, tangent.label, { size: 13, anchor: 'end', fill: TANGENT })
+      if (endX + 6 + wide <= box.right + 24) text(endX + 6, y, tangent.label, { size: 15.5, anchor: 'start', fill: TANGENT })
+      else text(endX - 6, below ? Math.min(box.bottom - 4, endY + 28) : y, tangent.label, { size: 15.5, anchor: 'end', fill: TANGENT })
     }
   }
 
@@ -258,22 +258,22 @@ export function plotSvg(op, values = defaultValues(op), { width = 420, height = 
     shapes.push(`<circle cx="${fixed(px)}" cy="${fixed(py)}" r="3.8" fill="${point.fn === undefined ? CHART_INK : color(point.fn)}"/>`)
     if (point.label) {
       const right = px > box.right - 90
-      text(px + (right ? -7 : 7), py - 8 < box.top + 10 ? py + 18 : py - 8, point.label, { size: 13, anchor: right ? 'end' : 'start' })
+      text(px + (right ? -7 : 7), py - 8 < box.top + 10 ? py + 18 : py - 8, point.label, { size: 15.5, anchor: right ? 'end' : 'start' })
     }
   }
 
   // One curve has its formula (or name) beside it; several get the key.
   for (const entry of legend) {
-    const y = (op.title ? 28 : 0) + 12 + entry.row * 18
+    const y = (op.title ? 34 : 0) + 14 + entry.row * 22
     shapes.push(`<rect x="${fixed(entry.x)}" y="${fixed(y - 6)}" width="16" height="4" rx="2" fill="${color(entry.index)}"/>`)
-    text(entry.x + 22, y, entry.name, { size: 13, anchor: 'start' })
+    text(entry.x + 22, y, entry.name, { size: 15.5, anchor: 'start' })
   }
   if (!legend.length && ends[0]) {
     const [ex, ey] = ends[0]
     const left = ex > box.left + (box.right - box.left) * 0.55
-    text(left ? Math.min(ex - 4, box.right - 2) : ex + 6, Math.max(box.top + 12, Math.min(box.bottom - 6, ey - 10)), names[0], { size: 14, anchor: left ? 'end' : 'start', fill: color(0) })
+    text(left ? Math.min(ex - 4, box.right - 2) : ex + 6, Math.max(box.top + 12, Math.min(box.bottom - 6, ey - 10)), names[0], { size: 16, anchor: left ? 'end' : 'start', fill: color(0) })
   }
 
-  const title = op.title ? `<text x="${width / 2}" y="20" font-size="15" text-anchor="middle" fill="${CHART_INK}" font-weight="600">${escapeXml(figureText(op.title))}</text>` : ''
+  const title = op.title ? `<text x="${width / 2}" y="24" font-size="20" text-anchor="middle" fill="${CHART_INK}" font-weight="600">${escapeXml(figureText(op.title))}</text>` : ''
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} ${height}" width="${width}" height="${height}" font-family="${escapeXml(CHART_FONT)}">${shapes.join('')}${title}${texts.join('')}</svg>`
 }

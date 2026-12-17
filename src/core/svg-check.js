@@ -293,3 +293,65 @@ export function svgProblems(markup) {
   if (stack.length && problems.length < 6) say(`<${stack[stack.length - 1]}> is never closed`)
   return problems.slice(0, 6)
 }
+
+// A model-drawn diagram sometimes puts a label across a box border: the line
+// cuts through the text and the picture reads badly. Estimate each text box
+// (a CJK glyph is about a font-size wide, a Latin letter about 0.56) and
+// name the texts that cross a rectangle's edge; small drift is left alone.
+export function svgTextProblems(markup) {
+  const svg = String(markup ?? '')
+  const problems = []
+  const say = problem => { if (!problems.includes(problem)) problems.push(problem) }
+  const tag = /<(\/?)([A-Za-z][\w:.-]*)((?:"[^"]*"|'[^']*'|[^>"'])*)>/g
+  const stack = []
+  const rects = []
+  const texts = []
+  let match
+  while ((match = tag.exec(svg))) {
+    const closing = match[1] === '/'
+    const name = match[2].toLowerCase()
+    const body = match[3]
+    if (closing) {
+      for (let i = stack.length - 1; i >= 0; i -= 1) if (stack[i].name === name) { stack.length = i; break }
+      continue
+    }
+    const attrs = {}
+    for (const attr of body.matchAll(/([\w:.-]+)\s*=\s*(?:"([^"]*)"|'([^']*)')/g)) attrs[attr[1].toLowerCase()] = attr[2] ?? attr[3]
+    const selfClosing = /\/\s*$/.test(body)
+    const parent = stack[stack.length - 1]
+    const size = Number.parseFloat(attrs['font-size']) || (parent ? parent.size : 16)
+    const anchor = attrs['text-anchor'] || (parent ? parent.anchor : 'start')
+    if (name === 'rect') {
+      const x = Number.parseFloat(attrs.x) || 0
+      const y = Number.parseFloat(attrs.y) || 0
+      const width = Number.parseFloat(attrs.width) || 0
+      const height = Number.parseFloat(attrs.height) || 0
+      if (width >= 12 && height >= 12) rects.push({ x, y, width, height })
+    } else if (name === 'text' && !selfClosing) {
+      const end = svg.indexOf('</text>', tag.lastIndex)
+      const inner = end < 0 ? svg.slice(tag.lastIndex) : svg.slice(tag.lastIndex, end)
+      const value = inner.replace(/<[^>]*>/g, ' ').replace(/&#?\w+;/g, 'x').replace(/\s+/g, ' ').trim()
+      if (value) texts.push({ value, size, anchor, x: Number.parseFloat(attrs.x) || 0, y: Number.parseFloat(attrs.y) || 0 })
+      if (end >= 0) tag.lastIndex = end + 7
+      continue
+    }
+    if (!selfClosing) stack.push({ name, size, anchor })
+  }
+  for (const text of texts) {
+    let width = 0
+    for (const ch of text.value) width += (ch.codePointAt(0) >= 0x2e80 ? 1 : 0.56) * text.size
+    const left = text.anchor === 'middle' ? text.x - width / 2 : text.anchor === 'end' ? text.x - width : text.x
+    const box = { left, right: left + width, top: text.y - text.size * 0.8, bottom: text.y + text.size * 0.2 }
+    const across = rects.find(rect => {
+      const spansX = box.right > rect.x && box.left < rect.x + rect.width
+      const spansY = box.bottom > rect.y && box.top < rect.y + rect.height
+      return (spansX && ((box.top < rect.y && box.bottom > rect.y) || (box.top < rect.y + rect.height && box.bottom > rect.y + rect.height)))
+        || (spansY && ((box.left < rect.x && box.right > rect.x) || (box.left < rect.x + rect.width && box.right > rect.x + rect.width)))
+    })
+    if (across) {
+      const excerpt = text.value.length > 24 ? text.value.slice(0, 24) + '…' : text.value
+      say('the text "' + excerpt + '" crosses a box border — keep every label inside its box with a margin')
+    }
+  }
+  return problems.slice(0, 4)
+}

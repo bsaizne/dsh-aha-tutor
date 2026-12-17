@@ -99,6 +99,11 @@ export function Classroom({ scope, title, crumb, steps: initialSteps = [], strea
   // "Is this step wrong?": the step it is about (an index into steps) and
   // what the learner wrote, while the box is open.
   const [challenge, setChallenge] = useState(null)
+  // "Select board content and ask about it": a mode in which the pointer
+  // picks an op instead of panning the board, the picked op, and the question
+  // about it. Decoupled from dragging: while selecting, the canvas does not pan.
+  const [selectedOp, setSelectedOp] = useState(null)
+  const [focusQuestion, setFocusQuestion] = useState('')
   const [error, setError] = useState(null)
   const asideCounter = useRef(0)
   // Watching an aside's job stops when the classroom closes; the host still
@@ -442,6 +447,50 @@ export function Classroom({ scope, title, crumb, steps: initialSteps = [], strea
     setTimeout(() => askField.current?.focus(), 0)
   }
 
+  // A short, human-readable rendering of an op's content, for the question's
+  // label and its reference sent to the teacher.
+  function opText(op) {
+    if (!op) return ''
+    if (op.t === 'math') return op.text || op.tex || ''
+    if (op.t === 'list') return (op.items ?? []).join('；')
+    if (op.t === 'table') return [ (op.head ?? []).join(' | '), ...(op.rows ?? []).map(row => row.join(' | ')) ].join('\n')
+    if (op.t === 'code') return op.code || ''
+    if (op.t === 'svg' || op.t === 'isvg' || op.t === 'chart' || op.t === 'plot') return op.caption || op.title || ''
+    return op.text || op.caption || ''
+  }
+  const cleanText = value => String(value ?? '').replace(/\$[^$]*\$/gu, s => s.replace(/\$/gu, '')).replace(/[*=]/gu, '').trim()
+  function opStepIndex(op) {
+    for (let i = 0; i < steps.length; i += 1) if (steps[i].ops.some(item => item.id === op.id)) return i
+    return Math.max(0, Math.min(index, steps.length - 1))
+  }
+  // A right click on board content picks it (the board reports it here). The
+  // lesson pauses so nothing is written while the learner asks.
+  function selectOp(op) {
+    player.pause()
+    setStyleMenu(false)
+    setChallenge(null)
+    setFocusQuestion('')
+    setSelectedOp(op)
+  }
+  function closeSelect() {
+    setSelectedOp(null)
+    setFocusQuestion('')
+  }
+  // Ask about the picked board content, anchored at its step.
+  async function submitFocus(event) {
+    event?.preventDefault()
+    if (!selectedOp) return
+    const text = focusQuestion.trim()
+    if (!text) return
+    const label = cleanText(opText(selectedOp)) || t('askSelection')
+    const focus = `关于黑板上的这块内容「${label}」：${text}`
+    const stepIndex = opStepIndex(selectedOp)
+    closeSelect()
+    player.pause()
+    setAsking('answering')
+    await runAside({ endpoint: 'lesson/ask', payload: { question: focus, focus: label }, kind: 'question', label: focus, anchorIndex: stepIndex })
+  }
+
   const mainIndex = mainIndexOf(index)
   const goals = useMemo(() => goalStates(main, mainIndex, objectives.length, snapshot?.status === 'ended' && complete), [main, mainIndex, objectives.length, snapshot?.status, complete])
   const entries = useMemo(() => transcriptEntries(steps, Math.max(reached, index), asides), [steps, reached, index, asides])
@@ -544,6 +593,7 @@ export function Classroom({ scope, title, crumb, steps: initialSteps = [], strea
       </div>
       <div className="aha-row">
         {tour ? <button type="button" className="aha-btn" data-kind="ghost" data-size="sm" title={t('tourReplay')} aria-label={t('tourReplay')} onClick={() => { player.pause(); setTouring(true) }}>?</button> : null}
+        <span className="aha-selectTip" title={t('selectHint')}>🖱️ {t('selectToAsk')}</span>
         {typeof header === 'function' ? header({ steps }) : header}
       </div>
     </div>
@@ -551,9 +601,21 @@ export function Classroom({ scope, title, crumb, steps: initialSteps = [], strea
       <div className="aha-classMain">
         <div className={`aha-stage ${stageClass ?? ''}`}>
           <Board steps={steps} position={snapshot ? { index: snapshot.index, op: snapshot.op, progress: snapshot.progress, now: snapshot.now } : { index: 0, op: 0, progress: 0 }} theme={boardTheme} font={settings.boardFont === 'standard' ? 'standard' : 'hand'} view={settings.boardView === 'pages' ? 'pages' : 'canvas'}
-            buffering={(buffering || Boolean(asking)) && !preparing} bufferingLabel={bufferingLabel} onInteract={() => player.pause()} cover={check ? checkCover : 0} />
+            buffering={(buffering || Boolean(asking)) && !preparing} bufferingLabel={bufferingLabel} onInteract={() => player.pause()} cover={check ? checkCover : 0}
+            selectedId={selectedOp?.id} onSelectOp={selectOp} />
           {preparing ? <PrepProgress prep={prep} label={bufferingLabel} first={!steps.length} hand={settings.boardFont !== 'standard'} /> : null}
           {check ? <CheckCard ref={checkCard} item={check} language={language} onResult={onCheckResult} onContinue={continueCheck} continueLabel={needsCorrection ? t('seeCorrection') : undefined} /> : null}
+          {selectedOp ? <form className="aha-selectAsk" onSubmit={submitFocus}>
+            <div className="aha-selectQuote">{cleanText(opText(selectedOp)).slice(0, 120) || t('askSelection')}</div>
+            <textarea className="aha-textarea" rows={2} autoFocus value={focusQuestion} placeholder={t('selectAskPlaceholder')}
+              onChange={event => setFocusQuestion(event.currentTarget.value)}
+              onKeyDown={event => { if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) submitFocus(event); if (event.key === 'Escape') closeSelect() }} />
+            <div className="aha-selectActions">
+              <span className="aha-selectHintText">{t('selectAskHint')}</span>
+              <button type="button" className="aha-btn" data-kind="ghost" onClick={closeSelect}>{t('cancel')}</button>
+              <button type="submit" className="aha-btn" data-kind="primary" disabled={!focusQuestion.trim()}>{t('askSelection')}</button>
+            </div>
+          </form> : null}
         </div>
         {captions && caption ? <div className="aha-caption"><Inline text={caption} /></div> : <div className="aha-caption" />}
         <ErrorLine error={error} style={{ textAlign: 'center' }} />

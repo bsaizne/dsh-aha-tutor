@@ -150,7 +150,7 @@ async function layout(ctx, steps, palette, theme, labels = FIGURE_LABELS) {
         continue
       }
       // A diagram becomes an image once fitted to all it draws (svg-fit.js).
-      const drawn = op.t === 'svg' ? sanitizeSvg(op.svg) : op.t === 'anim' && op.poster ? sanitizeSvg(op.poster) : ''
+      const drawn = (op.t === 'svg' || op.t === 'isvg') ? sanitizeSvg(op.svg) : op.t === 'anim' && op.poster ? sanitizeSvg(op.poster) : ''
       const still = op.t === 'chart' ? chartSvg(op) : op.t === 'plot' ? plotSvg(op) : drawn ? fitSvgMarkup(drawn, { font: family }) : ''
       const image = still ? await loadImage(themedSvg(still, palette, theme)) : null
       if (image) {
@@ -160,7 +160,7 @@ async function layout(ctx, steps, palette, theme, labels = FIGURE_LABELS) {
         place(height + (op.caption ? 30 : 0), { ...base, kind: 'image', image, w: height / ratio, imageH: height, caption: spokenText(op.caption) })
         continue
       }
-      if (op.t === 'missing' || op.t === 'svg' || op.t === 'chart' || op.t === 'plot') {
+      if (op.t === 'missing' || op.t === 'svg' || op.t === 'isvg' || op.t === 'chart' || op.t === 'plot') {
         // A picture that could not be drawn says so, as on the board.
         ctx.font = font(22)
         const lines = wrap(ctx, `⚠ ${op.t === 'missing' && op.of === 'anim' ? labels.animation : labels.missing}${op.caption ? ` · ${spokenText(op.caption)}` : ''}`, COL_W - 28)

@@ -35,6 +35,7 @@ export function estimateHeight(op) {
       return Math.min(14, op.code.split('\n').length * 0.8 + 1)
     case 'svg':
     case 'chart':
+    case 'isvg':
       return 8.5
     case 'plot':
       // Equal scales can make a plot taller; each slider adds a line.
@@ -145,6 +146,8 @@ export function boardText(steps, max = 12000) {
       if (op.items) parts.push(...op.items)
       if (op.head) parts.push(...op.head)
       if (op.rows) for (const row of op.rows) parts.push(...row)
+      if (op.hint) parts.push(op.hint)
+      if (op.hotspots) for (const spot of op.hotspots) { parts.push(spot.label ?? '', spot.text ?? '') }
     }
   }
   return [...new Set([...parts.join('')])].join('').slice(0, max)

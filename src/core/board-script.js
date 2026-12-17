@@ -8,7 +8,7 @@
 
 import { normalizeItem, text } from './course-model.js'
 import { normalizePlot, plotToSource, plotToText, rawFormulas } from './plot.js'
-import { repairSvg, svgProblems } from './svg-check.js'
+import { repairSvg, svgProblems, svgTextProblems } from './svg-check.js'
 
 export const BOARD_LIMITS = Object.freeze({
   steps: 48,
@@ -25,17 +25,18 @@ export const BOARD_LIMITS = Object.freeze({
   chartSeries: 6,
 })
 
-export const OP_TYPES = Object.freeze(['title', 'h', 'p', 'math', 'list', 'svg', 'chart', 'plot', 'table', 'code', 'note', 'mark', 'anim', 'col', 'page', 'missing'])
+export const OP_TYPES = Object.freeze(['title', 'h', 'p', 'math', 'list', 'svg', 'chart', 'plot', 'table', 'code', 'note', 'mark', 'anim', 'isvg', 'col', 'page', 'missing'])
 // The kinds of picture a board draws.
-export const FIGURES = Object.freeze(['svg', 'chart', 'plot', 'anim'])
+export const FIGURES = Object.freeze(['svg', 'chart', 'plot', 'anim', 'isvg'])
 const SVG_START = /^<svg[\s>/]/iu
 const OP_ALIASES = Object.freeze({
   heading: 'h', header: 'h', subtitle: 'h', text: 'p', paragraph: 'p', write: 'p', formula: 'math', equation: 'math', latex: 'math',
   bullets: 'list', bullet: 'list', diagram: 'svg', drawing: 'svg', figure: 'svg', graph: 'chart', function: 'plot', curve: 'plot', callout: 'note',
-  highlight: 'mark', underline: 'mark', animation: 'anim', interactive: 'anim', column: 'col', newcolumn: 'col', newpage: 'page', clear: 'page',
+  highlight: 'mark', underline: 'mark', animation: 'anim', interactive: 'isvg', interactivesvg: 'isvg', hotspot: 'isvg', column: 'col', newcolumn: 'col', newpage: 'page', clear: 'page',
 })
 const CHART_KINDS = ['line', 'bar', 'scatter', 'pie', 'area']
 const NOTE_TONES = ['tip', 'warn', 'key', 'example']
+const HOTSPOT_TONES = ['blue', 'green', 'orange', 'red', 'purple']
 const MARK_STYLES = ['underline', 'circle', 'box']
 
 function opType(raw) {
@@ -66,7 +67,8 @@ function checkedSvg(raw) {
   if (!svg) return [svg, ['the svg is empty']]
   if (!SVG_START.test(svg)) return [svg, ['the markup does not start with <svg']]
   if (svg.length > BOARD_LIMITS.svgBytes) return [svg, [`the svg is longer than ${BOARD_LIMITS.svgBytes} characters`]]
-  return [svg, svgProblems(svg)]
+  const problems = svgProblems(svg)
+  return [svg, problems.length ? problems : svgTextProblems(svg)]
 }
 
 // An op as the board keeps it, or why a picture cannot be drawn:
@@ -98,6 +100,19 @@ export function readOp(raw, index) {
       const [svg, problems] = checkedSvg(raw?.svg ?? raw?.content)
       if (problems.length) return kept(null, 'svg', problems)
       return kept({ id, t, svg, caption: text(raw?.caption, 200), wide: raw?.wide === true }, 'svg')
+    }
+    case 'isvg': {
+      const [svg, problems] = checkedSvg(raw?.svg ?? raw?.content)
+      if (problems.length) return kept(null, 'svg', problems)
+      const ids = new Set([...svg.matchAll(/\sid\s*=\s*"([^"]+)"/gu)].map(match => match[1]))
+      const hotspots = (Array.isArray(raw?.hotspots) ? raw.hotspots : []).slice(0, 8).map(item => {
+        const target = text(item?.target ?? item?.ref, 40).replace(/^#/u, '')
+        const label = text(item?.label ?? item?.title, 40)
+        const explain = text(item?.text ?? item?.explain ?? item?.content, 240)
+        return target && explain && ids.has(target) ? { target, label, text: explain, tone: HOTSPOT_TONES.includes(item?.tone) ? item.tone : 'blue' } : null
+      }).filter(Boolean)
+      if (!hotspots.length) return kept({ id, t: 'svg', svg, caption: text(raw?.caption, 200), wide: raw?.wide === true }, 'svg')
+      return kept({ id, t: 'isvg', svg, caption: text(raw?.caption, 200), hint: text(raw?.hint, 160), hotspots }, 'isvg')
     }
     case 'chart':
     case 'plot': {
@@ -278,7 +293,7 @@ export function opVisibleLength(op) {
 export function estimateWriteMs(op) {
   if (op.t === 'col' || op.t === 'page') return 0
   if (op.t === 'mark' || op.t === 'missing') return 600
-  if (op.t === 'svg' || op.t === 'chart' || op.t === 'plot' || op.t === 'anim') return 2200
+  if (op.t === 'svg' || op.t === 'chart' || op.t === 'plot' || op.t === 'anim' || op.t === 'isvg') return 2200
   return Math.min(7000, Math.max(450, opVisibleLength(op) * 55))
 }
 

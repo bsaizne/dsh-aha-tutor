@@ -40,16 +40,16 @@ function formatTick(value) {
 }
 
 function frame({ width, height, title, xLabel, yLabel }) {
-  const margin = { top: title ? 34 : 16, right: 18, bottom: xLabel ? 50 : 34, left: yLabel ? 62 : 48 }
+  const margin = { top: title ? 42 : 20, right: 22, bottom: xLabel ? 58 : 40, left: yLabel ? 74 : 54 }
   return { margin, plotW: width - margin.left - margin.right, plotH: height - margin.top - margin.bottom }
 }
 
 function legend(names, width) {
   if (names.length < 2) return ''
   return names.map((name, index) => {
-    const x = width - 150
-    const y = 14 + index * 18
-    return `<rect x="${x}" y="${y - 9}" width="14" height="4" rx="2" fill="${CHART_COLORS[index % CHART_COLORS.length]}"/><text x="${x + 20}" y="${y - 3}" font-size="12" fill="${CHART_INK}">${words(name)}</text>`
+    const x = width - 170
+    const y = 16 + index * 22
+    return `<rect x="${x}" y="${y - 11}" width="16" height="5" rx="2" fill="${CHART_COLORS[index % CHART_COLORS.length]}"/><text x="${x + 22}" y="${y - 3}" font-size="15" fill="${CHART_INK}">${words(name)}</text>`
   }).join('')
 }
 
@@ -61,15 +61,15 @@ function axes({ margin, plotW, plotH, width, height, xTicks, yTicks, xScale, ySc
     const y = yScale(tick)
     if (y < margin.top - 1 || y > margin.top + plotH + 1) continue
     parts.push(`<line x1="${margin.left}" y1="${y}" x2="${margin.left + plotW}" y2="${y}" stroke="${CHART_INK}" stroke-opacity="0.08"/>`)
-    parts.push(`<text x="${margin.left - 6}" y="${y + 4}" font-size="11" text-anchor="end" fill="${CHART_INK}">${escapeXml(formatTick(tick))}</text>`)
+    parts.push(`<text x="${margin.left - 6}" y="${y + 5.5}" font-size="16" text-anchor="end" fill="${CHART_INK}">${escapeXml(formatTick(tick))}</text>`)
   }
   for (const tick of xTicks) {
     const x = xScale(tick)
     if (x < margin.left - 1 || x > margin.left + plotW + 1) continue
-    parts.push(`<text x="${x}" y="${margin.top + plotH + 16}" font-size="11" text-anchor="middle" fill="${CHART_INK}">${escapeXml(xFormat(tick))}</text>`)
+    parts.push(`<text x="${x}" y="${margin.top + plotH + 20}" font-size="16" text-anchor="middle" fill="${CHART_INK}">${escapeXml(xFormat(tick))}</text>`)
   }
-  if (xLabel) parts.push(`<text x="${margin.left + plotW / 2}" y="${height - 10}" font-size="13" text-anchor="middle" fill="${CHART_INK}">${words(xLabel)}</text>`)
-  if (yLabel) parts.push(`<text transform="translate(16 ${margin.top + plotH / 2}) rotate(-90)" font-size="13" text-anchor="middle" fill="${CHART_INK}">${words(yLabel)}</text>`)
+  if (xLabel) parts.push(`<text x="${margin.left + plotW / 2}" y="${height - 8}" font-size="18" text-anchor="middle" fill="${CHART_INK}">${words(xLabel)}</text>`)
+  if (yLabel) parts.push(`<text transform="translate(16 ${margin.top + plotH / 2}) rotate(-90)" font-size="18" text-anchor="middle" fill="${CHART_INK}">${words(yLabel)}</text>`)
   return parts.join('')
 }
 
@@ -124,8 +124,8 @@ function barChart(op, size) {
     parts.push(`<rect x="${x.toFixed(1)}" y="${top.toFixed(1)}" width="${(band * 0.64).toFixed(1)}" height="${Math.max(1, bottom - top).toFixed(1)}" rx="3" fill="${color}" fill-opacity="0.78" stroke="${color}" stroke-width="1.4"/>`)
     const name = figureText(item.label)
     const label = [...name].length > 10 ? `${[...name].slice(0, 9).join('')}…` : name
-    parts.push(`<text x="${(x + band * 0.32).toFixed(1)}" y="${margin.top + plotH + 16}" font-size="11" text-anchor="middle" fill="${CHART_INK}">${escapeXml(label)}</text>`)
-    parts.push(`<text x="${(x + band * 0.32).toFixed(1)}" y="${(top - 5).toFixed(1)}" font-size="11" text-anchor="middle" fill="${CHART_INK}">${escapeXml(formatTick(item.value))}</text>`)
+    parts.push(`<text x="${(x + band * 0.32).toFixed(1)}" y="${margin.top + plotH + 20}" font-size="16" text-anchor="middle" fill="${CHART_INK}">${escapeXml(label)}</text>`)
+    parts.push(`<text x="${(x + band * 0.32).toFixed(1)}" y="${(top - 6).toFixed(1)}" font-size="16" text-anchor="middle" fill="${CHART_INK}">${escapeXml(formatTick(item.value))}</text>`)
   })
   return parts.join('')
 }
@@ -151,9 +151,9 @@ function pieChart(op, size) {
       ? `M${cx - radius} ${cy} a${radius} ${radius} 0 1 0 ${radius * 2} 0 a${radius} ${radius} 0 1 0 ${-radius * 2} 0`
       : `M${cx} ${cy} L${sx.toFixed(1)} ${sy.toFixed(1)} A${radius} ${radius} 0 ${large} 1 ${ex.toFixed(1)} ${ey.toFixed(1)} Z`
     parts.push(`<path d="${path}" fill="${color}" fill-opacity="0.75" stroke="#fff" stroke-width="2"/>`)
-    const ly = 30 + index * 20
+    const ly = 34 + index * 24
     parts.push(`<rect x="${width * 0.7}" y="${ly - 10}" width="12" height="12" rx="2" fill="${color}"/>`)
-    parts.push(`<text x="${width * 0.7 + 18}" y="${ly}" font-size="12" fill="${CHART_INK}">${words(item.label)} ${Math.round((item.value / total) * 100)}%</text>`)
+    parts.push(`<text x="${width * 0.7 + 18}" y="${ly}" font-size="15" fill="${CHART_INK}">${words(item.label)} ${Math.round((item.value / total) * 100)}%</text>`)
     angle = end
   })
   return parts.join('')
@@ -169,6 +169,6 @@ export function chartSvg(op, size = { width: 480, height: 300 }) {
   } catch {
     body = ''
   }
-  const title = op.title ? `<text x="${size.width / 2}" y="20" font-size="15" text-anchor="middle" fill="${CHART_INK}" font-weight="600">${words(op.title)}</text>` : ''
+  const title = op.title ? `<text x="${size.width / 2}" y="24" font-size="20" text-anchor="middle" fill="${CHART_INK}" font-weight="600">${words(op.title)}</text>` : ''
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${size.width} ${size.height}" width="${size.width}" height="${size.height}" font-family="${escapeXml(CHART_FONT)}">${title}${body}</svg>`
 }

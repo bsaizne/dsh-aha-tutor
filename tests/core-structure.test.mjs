@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
-import { boardToMarkdown, boardToPlainText, estimateSpeechMs, estimateWriteMs, normalizeBoard, opSentences, sentenceAtFraction, stepTiming } from '../src/core/board-script.js'
+import { boardToMarkdown, boardToPlainText, estimateSpeechMs, estimateWriteMs, normalizeBoard, opSentences, readOp, sentenceAtFraction, stepTiming } from '../src/core/board-script.js'
 import { exportCoursePack, importCoursePack, parseCoursePack } from '../src/core/coursepack.js'
 import {
   blueprintDiff,
@@ -365,4 +365,20 @@ test('ops keep the sentence they are written during, and steps the goal they ser
   assert.equal(board.steps[0].goal, 1)
   assert.equal(board.steps[1].ops[0].at, undefined, 'a step without any "at" stays unsynced')
   assert.equal(board.steps[1].goal, undefined)
+})
+
+test('an interactive svg keeps its clickable hotspots and falls back to a plain svg', () => {
+  const svg = '<svg viewBox="0 0 300 200"><rect id="h1" x="10" y="10" width="80" height="40"/><text id="h2" x="20" y="100">A</text></svg>'
+  const read = readOp({ t: 'isvg', svg, hint: '点一点', hotspots: [
+    { target: 'h1', label: '甲', text: '第一块的解释', tone: 'green' },
+    { target: '#h2', text: '第二块的解释' },
+    { target: 'missing', text: '不存在的 id，丢弃' },
+  ] }, 0)
+  assert.equal(read.op.t, 'isvg')
+  assert.equal(read.op.hotspots.length, 2)
+  assert.deepEqual(read.op.hotspots[0], { target: 'h1', label: '甲', text: '第一块的解释', tone: 'green' })
+  assert.equal(read.op.hotspots[1].target, 'h2')
+  assert.equal(read.op.hint, '点一点')
+  assert.equal(readOp({ t: 'isvg', svg, hotspots: [{ target: 'nope', text: 'x' }] }, 0).op.t, 'svg', 'no usable hotspot → plain svg')
+  assert.equal(readOp({ t: 'isvg', svg: '<svg><g></svg>', hotspots: [] }, 0).op, null, 'a broken svg is a missing figure')
 })

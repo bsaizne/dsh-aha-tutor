@@ -34,6 +34,7 @@ export function opPlain(op) {
     case 'plot':
       return plotToText(op).replace(/\n/gu, '; ')
     case 'svg':
+    case 'isvg':
     case 'anim':
       return op.caption ?? ''
     case 'missing':
@@ -148,7 +149,7 @@ export function prefixFixes(fixes, prefix) {
 // their captions unless `full` (the step being checked).
 export function stepJson(step, { full = false } = {}) {
   const ops = step.ops.map(({ fixed, ...op }) => {
-    if (op.t === 'svg') return full ? { ...op, svg: op.svg.slice(0, 16_000) } : { ...op, svg: '…' }
+    if (op.t === 'svg' || op.t === 'isvg') return full ? { ...op, svg: op.svg.slice(0, 16_000) } : { ...op, svg: '…' }
     if (op.t === 'anim') return { ...op, html: full ? op.html.slice(0, 8000) : '…', poster: '…' }
     return op
   })

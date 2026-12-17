@@ -13,7 +13,7 @@ import { boardToMarkdown, boardToPlainText, normalizeBoard, readOp } from '../sr
 import { formula, exprToText, parseExpr } from '../src/core/expr.js'
 import { applyRepairs, MAX_REPAIRS, repairBudget, repairItems, settled } from '../src/core/figure-fix.js'
 import { compilePlot, normalizePlot, plotCurveLabels, sampleCurves } from '../src/core/plot.js'
-import { repairSvg, svgProblems } from '../src/core/svg-check.js'
+import { repairSvg, svgProblems, svgTextProblems } from '../src/core/svg-check.js'
 import { generateSteps } from '../src/host/generate.js'
 import { BOARD_SPEC, figureRepairPrompt } from '../src/host/prompts.js'
 import { estimateHeight } from '../src/ui/board/layout.js'
@@ -421,4 +421,16 @@ test('figure captions and slider labels typeset their formulas', () => {
   const slider = renderer.root.find(node => node.props?.className === 'aha-plotName')
   assert.equal(textOf(slider), '振幅 ')
   assert.equal(formulas(slider).length, 1)
+})
+
+test('a label that crosses a box border is named for redrawing', () => {
+  const svg = '<svg viewBox="0 0 480 300"><rect x="30" y="60" width="120" height="170"/><text x="30" y="232" font-size="14">每盘再 SUM 一次</text></svg>'
+  assert.deepEqual(svgTextProblems(svg), ['the text "每盘再 SUM 一次" crosses a box border — keep every label inside its box with a margin'])
+  assert.equal(svgTextProblems('<svg viewBox="0 0 300 200"><rect x="20" y="20" width="120" height="60"/><text x="30" y="55" font-size="16">Hello</text></svg>').length, 0, 'a label inside its box is fine')
+  assert.equal(svgTextProblems('<svg viewBox="0 0 300 200"><text x="200" y="150" font-size="16">Outside</text></svg>').length, 0, 'a label not near a box is fine')
+  assert.equal(svgTextProblems('<svg viewBox="0 0 300 200"><rect x="20" y="20" width="200" height="60"/><text x="120" y="55" font-size="16" text-anchor="middle">居中</text></svg>').length, 0, 'a middle-anchored label inside its box is fine')
+  const read = readOp({ t: 'svg', svg }, 0)
+  assert.equal(read.op, null)
+  assert.equal(read.figure, 'svg')
+  assert.match(read.problems[0], /crosses a box border/u)
 })
